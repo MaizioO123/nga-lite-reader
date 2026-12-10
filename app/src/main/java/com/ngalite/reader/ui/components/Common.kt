@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,6 +47,10 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -235,6 +238,8 @@ fun PageBar(
 ) {
     Column(modifier.fillMaxWidth()) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        val canPrev = page > 1
+        val canNext = page < totalPages
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -242,41 +247,61 @@ fun PageBar(
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(
-                onClick = onPrev,
-                enabled = page > 1,
-                modifier = Modifier.size(60.dp),
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(60.dp)
+                    .clickable(enabled = canPrev, onClick = onPrev)
+                    .semantics {
+                        contentDescription = "上一页"
+                        role = Role.Button
+                    },
+                contentAlignment = Alignment.CenterStart,
             ) {
                 Icon(
                     Icons.Default.KeyboardArrowLeft,
-                    contentDescription = "上一页",
-                    modifier = Modifier.size(30.dp),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface.copy(
+                        alpha = if (canPrev) 1f else 0.38f,
+                    ),
+                    modifier = Modifier
+                        .padding(start = 16.dp)
+                        .size(30.dp),
                 )
             }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onJump)
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                        .padding(horizontal = 16.dp, vertical = 9.dp),
-                ) {
-                    Text(
-                        "第 $page / $totalPages 页",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable(onClick = onJump)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+            ) {
+                Text(
+                    "第 $page / $totalPages 页",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            IconButton(
-                onClick = onNext,
-                enabled = page < totalPages,
-                modifier = Modifier.size(60.dp),
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(60.dp)
+                    .clickable(enabled = canNext, onClick = onNext)
+                    .semantics {
+                        contentDescription = "下一页"
+                        role = Role.Button
+                    },
+                contentAlignment = Alignment.CenterEnd,
             ) {
                 Icon(
                     Icons.Default.KeyboardArrowRight,
-                    contentDescription = "下一页",
-                    modifier = Modifier.size(30.dp),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface.copy(
+                        alpha = if (canNext) 1f else 0.38f,
+                    ),
+                    modifier = Modifier
+                        .padding(end = 16.dp)
+                        .size(30.dp),
                 )
             }
         }
