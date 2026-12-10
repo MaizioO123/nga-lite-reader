@@ -271,10 +271,13 @@ fun PageBar(
             }
             Box(
                 Modifier
-                    .clip(RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(10.dp))
                     .clickable(onClick = onJump)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                    .semantics {
+                        contentDescription = "第 $page / $totalPages 页，点击跳转"
+                        role = Role.Button
+                    }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 Text(
                     "第 $page / $totalPages 页",
