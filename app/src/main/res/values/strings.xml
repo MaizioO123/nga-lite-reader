@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NGA浏览器</string>
+    <string name="login_title">登录 NGA</string>
+    <string name="login_hint">账号密码只会提交给 NGA 官方登录页，本应用不保存密码。</string>
+    <string name="login_success">登录成功</string>
+    <string name="need_login">该版块需要登录后访问</string>
+    <string name="guest">游客</string>
+    <string name="settings">设置</string>
+    <string name="about">关于</string>
+    <string name="refresh">刷新</string>
+    <string name="retry">重试</string>
+    <string name="load_failed">加载失败</string>
+    <string name="empty">这里还没有内容</string>
+    <string name="back">返回</string>
+</resources>

@@ -1,0 +1,26 @@
+# Gradle
+.gradle/
+build/
+app/build/
+.kotlin/
+
+# Local machine
+local.properties
+*.iml
+.idea/
+
+# Signing (never commit)
+keystore/
+keystore.properties
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+
+# Local release output (APK goes to GitHub Releases, not git)
+dist/
+
+# Local dev notes / icon source
+SHUTDOWN.md
+icon-source.png
+icon-preview*.png
