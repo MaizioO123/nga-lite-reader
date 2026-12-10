@@ -129,7 +129,7 @@ SHA-256  AD244DADCFBD3D81EC5AF3B70D1E28BC9C937EB0BBB4EC0A0F50D52F5D2B0D93
 
 ## 测试记录
 
-- 单元测试 32 个：BBCode 解析、NGA JSON 解析、HTML 兜底解析、媒体类型判断、Cookie 解析、帖子链接拼装
+- 单元测试 33 个：BBCode 解析、NGA JSON 解析、HTML 兜底解析、媒体类型判断、Cookie 解析、帖子链接拼装
 - 模拟器实测：首页、版块列表、帖子详情、搜索、图片/GIF、原图查看、视频播放、图片/GIF 保存、视频保存、复制当前帖子链接、杀进程后 Cookie 持久化
 - release APK 已用 `apksigner` 验签；并扫描确认不包含测试用的 Cookie/uid/昵称
 
