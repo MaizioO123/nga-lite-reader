@@ -85,6 +85,22 @@
 fff9014fa93c1f7a66e2cf3b301eb0fd48af794595312a6a2d5ef46612d2cd82
 ```
 
+## APK 架构说明
+
+`NgaLite-1.0.0.apk` 是**通用包**，同时包含 ARM 和 x86 架构，不需要按设备另选安装包：
+
+- `arm64-v8a`：大多数现代 Android 手机/平板
+- `armeabi-v7a`：较老的 32 位 ARM 设备
+- `x86` / `x86_64`：Android 模拟器、Chromebook 等
+
+用 `aapt2 dump badging` 可以看到：
+
+```text
+native-code: 'arm64-v8a' 'armeabi-v7a' 'x86' 'x86_64'
+```
+
+所以同一个 APK 既能在 ARM 手机上装，也能在 x86 模拟器/Chromebook 上装；项目没有按 ABI 拆包。
+
 ## 安装
 
 从 [Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest) 下载 `NgaLite-1.0.0.apk`，或：
