@@ -239,28 +239,45 @@ fun PageBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 2.dp),
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onPrev, enabled = page > 1) {
-                Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "上一页")
-            }
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(onClick = onJump)
-                    .padding(vertical = 10.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
+            IconButton(
+                onClick = onPrev,
+                enabled = page > 1,
+                modifier = Modifier.size(60.dp),
             ) {
-                Text(
-                    "第 $page / $totalPages 页",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Icon(
+                    Icons.Default.KeyboardArrowLeft,
+                    contentDescription = "上一页",
+                    modifier = Modifier.size(30.dp),
                 )
             }
-            IconButton(onClick = onNext, enabled = page < totalPages) {
-                Icon(Icons.Default.KeyboardArrowRight, contentDescription = "下一页")
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable(onClick = onJump)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                ) {
+                    Text(
+                        "第 $page / $totalPages 页",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            IconButton(
+                onClick = onNext,
+                enabled = page < totalPages,
+                modifier = Modifier.size(60.dp),
+            ) {
+                Icon(
+                    Icons.Default.KeyboardArrowRight,
+                    contentDescription = "下一页",
+                    modifier = Modifier.size(30.dp),
+                )
             }
         }
     }

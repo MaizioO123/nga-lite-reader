@@ -22,5 +22,6 @@ dist/
 
 # Local dev notes / icon source
 SHUTDOWN.md
+HANDOFF.md
 icon-source.png
 icon-preview*.png
