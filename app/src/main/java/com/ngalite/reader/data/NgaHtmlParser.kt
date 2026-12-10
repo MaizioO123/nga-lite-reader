@@ -3,7 +3,6 @@ package com.ngalite.reader.data
 import com.ngalite.reader.bbcode.Bbcode
 import org.json.JSONObject
 import org.jsoup.Jsoup
-import org.jsoup.nodes.Element
 
 /**
  * read.php 的 JSON 偶尔会被 NGA 截断（尤其是有大量图片/引用的帖子）。
@@ -11,6 +10,19 @@ import org.jsoup.nodes.Element
  * 作者名在 HTML 里可能是空的，只能用 uid 兜底。
  */
 object NgaHtmlParser {
+
+    /** NGA 改版时优先检查这里。 */
+    private object Selectors {
+        const val POST_ROW = "tr.postrow"
+        const val POST_CONTENT = ".postcontent"
+        const val AUTHOR = "a.author"
+        const val PID = "a[id^=pid]"
+        const val FLOOR = "a[name^=l]"
+        const val POST_DATE = "span.postdate"
+        const val SUBJECT = "h3.postsubject"
+        const val NAV_LINK = "#m_nav a.nav_link"
+        const val NAV_TITLE_PARENT = "h1"
+    }
 
     private val brTag = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
     private val htmlTag = Regex("<[^>]+>")
@@ -25,7 +37,7 @@ object NgaHtmlParser {
         userNames: Map<Long, String> = emptyMap(),
     ): ThreadDetail {
         val doc = Jsoup.parse(html)
-        val rows = doc.select("tr.postrow")
+        val rows = doc.select(Selectors.POST_ROW)
         if (rows.isEmpty()) throw NgaException("帖子内容为空")
 
         val pageInfo = parsePageInfo(html)
@@ -33,7 +45,7 @@ object NgaHtmlParser {
         val pageSize = pageInfo.pageSize ?: 20
         val totalPages = pageInfo.totalPages ?: 1
         val posts = rows.mapIndexedNotNull { index, row ->
-            val contentEl = row.selectFirst(".postcontent") ?: return@mapIndexedNotNull null
+            val contentEl = row.selectFirst(Selectors.POST_CONTENT) ?: return@mapIndexedNotNull null
             val contentHtml = contentEl.html()
             val content = Bbcode.unescapeHtml(
                 contentHtml
@@ -42,20 +54,20 @@ object NgaHtmlParser {
             ).trim()
             if (content.isEmpty()) return@mapIndexedNotNull null
 
-            val authorAnchor = row.selectFirst("a.author")
+            val authorAnchor = row.selectFirst(Selectors.AUTHOR)
             val uid = uidInHref.find(authorAnchor?.attr("href").orEmpty())
                 ?.groupValues?.get(1)?.toLongOrNull() ?: 0L
             val author = authorAnchor?.text()?.trim().orEmpty().ifBlank {
                 userNames[uid] ?: if (uid > 0) "UID:$uid" else "匿名"
             }
-            val pid = pidInId.find(row.selectFirst("a[id^=pid]")?.id().orEmpty())
+            val pid = pidInId.find(row.selectFirst(Selectors.PID)?.id().orEmpty())
                 ?.groupValues?.get(1)?.toLongOrNull() ?: 0L
-            val floorFromName = row.selectFirst("a[name^=l]")?.attr("name")
+            val floorFromName = row.selectFirst(Selectors.FLOOR)?.attr("name")
                 ?.removePrefix("l")
                 ?.toIntOrNull()
             val floor = floorFromName ?: ((page - 1) * pageSize + index)
-            val date = row.selectFirst("span.postdate")?.text().orEmpty()
-            val subject = row.selectFirst("h3.postsubject")?.text().orEmpty().trim()
+            val date = row.selectFirst(Selectors.POST_DATE)?.text().orEmpty()
+            val subject = row.selectFirst(Selectors.SUBJECT)?.text().orEmpty().trim()
 
             Post(
                 pid = pid,
@@ -73,12 +85,12 @@ object NgaHtmlParser {
         if (posts.isEmpty()) throw NgaException("帖子内容为空")
 
         val subject = posts.firstOrNull()?.let { post ->
-            rows.firstOrNull()?.selectFirst("h3.postsubject")?.text()?.trim().orEmpty()
+            rows.firstOrNull()?.selectFirst(Selectors.SUBJECT)?.text()?.trim().orEmpty()
         }.takeUnless { it.isNullOrBlank() }
             ?: doc.title().removeSuffix(" NGA玩家社区").trim()
 
-        val forumName = doc.select("#m_nav a.nav_link")
-            .filter { it.parent()?.tagName() != "h1" }
+        val forumName = doc.select(Selectors.NAV_LINK)
+            .filter { it.parent()?.tagName() != Selectors.NAV_TITLE_PARENT }
             .lastOrNull()
             ?.text()
             .orEmpty()

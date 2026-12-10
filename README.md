@@ -6,7 +6,7 @@
 
 - 下载：[GitHub Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest)
 - 包名：`com.ngalite.reader`
-- 版本：`1.1.0`（versionCode 2）
+- 版本：`1.1.1`（versionCode 3）
 - 最低系统：Android 8.0（minSdk 26），targetSdk 36
 
 ![首页](docs/screenshot-home.png)
@@ -42,7 +42,9 @@
 
 登录在 App 内用 NGA 官方登录页完成（扫码或账号密码皆可），App **只拿 Cookie，不保存账号密码**。
 
-- 保存的 Cookie 存在 App 私有 `SharedPreferences`（`nga_lite.xml`），用于后续请求
+- Cookie 使用 Android Keystore 中的 AES-GCM key 加密，存在 App 私有 `SharedPreferences` 的 `cookie_enc`，不保存明文
+- 旧版本的明文 `cookie` 会在首次读取时自动加密迁移并删除
+- `allowBackup=false`，避免账号 Cookie 进入系统云备份；key 不参与备份，换机恢复或 key 失效时按未登录处理
 - 登录页单独做了处理：抓取 `nuke/account_copy.html` 并注入一个最小 `window.__API` 桥，再 `loadDataWithBaseURL` 加载；否则 NGA 的登录壳在 WebView 里会白屏
 - 登录成功后每 500ms 轮询 `CookieManager`，检测到数字 `ngaPassportUid` + `ngaPassportCid` 即保存并返回
 - 设置里提供「手动导入 Cookie」作为兜底（WebView 登录异常时用），格式至少包含 `ngaPassportUid` 和 `ngaPassportCid`
@@ -88,7 +90,7 @@ fff9014fa93c1f7a66e2cf3b301eb0fd48af794595312a6a2d5ef46612d2cd82
 
 ## APK 架构说明
 
-`NgaLite-1.1.0.apk` 是**通用包**，同时包含 ARM 和 x86 架构，不需要按设备另选安装包：
+`NgaLite-1.1.1.apk` 是**通用包**，同时包含 ARM 和 x86 架构，不需要按设备另选安装包：
 
 - `arm64-v8a`：大多数现代 Android 手机/平板
 - `armeabi-v7a`：较老的 32 位 ARM 设备
@@ -104,10 +106,10 @@ native-code: 'arm64-v8a' 'armeabi-v7a' 'x86' 'x86_64'
 
 ## 安装
 
-从 [Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest) 下载 `NgaLite-1.1.0.apk`，或：
+从 [Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest) 下载 `NgaLite-1.1.1.apk`，或：
 
 ```powershell
-adb install -r NgaLite-1.1.0.apk
+adb install -r NgaLite-1.1.1.apk
 ```
 
 也可以把 APK 发到手机直接安装（需要允许「安装未知来源应用」）。
@@ -115,7 +117,7 @@ adb install -r NgaLite-1.1.0.apk
 当前发布包校验：
 
 ```
-SHA-256  AD244DADCFBD3D81EC5AF3B70D1E28BC9C937EB0BBB4EC0A0F50D52F5D2B0D93
+SHA-256  CC78DEA259A1F2B30666191DF56AFA6C29D18530834D7BAD1DAE698B0198C38D
 ```
 
 ## 已知边界
@@ -129,7 +131,7 @@ SHA-256  AD244DADCFBD3D81EC5AF3B70D1E28BC9C937EB0BBB4EC0A0F50D52F5D2B0D93
 
 ## 测试记录
 
-- 单元测试 33 个：BBCode 解析、NGA JSON 解析、HTML 兜底解析、媒体类型判断、Cookie 解析、帖子链接拼装
+- 单元测试 37 个：BBCode 解析、NGA JSON 解析、HTML 兜底解析、媒体类型判断、Cookie 解析、帖子链接拼装
 - 模拟器实测：首页、版块列表、帖子详情、搜索、图片/GIF、原图查看、视频播放、图片/GIF 保存、视频保存、复制当前帖子链接、杀进程后 Cookie 持久化
 - release APK 已用 `apksigner` 验签；并扫描确认不包含测试用的 Cookie/uid/昵称
 
@@ -145,8 +147,15 @@ nga-lite/
 │  └─ src/test/             # JVM 单元测试 + 真实接口样本
 ├─ docs/                    # README 截图
 ├─ gradle/                  # Gradle Wrapper
+├─ LICENSE                  # MIT（仅代码）
 └─ README.md
 ```
+
+## License
+
+代码采用 [MIT License](LICENSE)。
+
+App 图标/角色图不在 MIT 范围内；NGA 的帖子、图片、视频等内容版权归 NGA 及原作者，同样不在本项目许可范围内。
 
 ## 免责声明
 

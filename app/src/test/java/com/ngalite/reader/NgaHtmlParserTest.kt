@@ -1,7 +1,9 @@
 package com.ngalite.reader
 
+import com.ngalite.reader.data.NgaException
 import com.ngalite.reader.data.NgaHtmlParser
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -59,5 +61,56 @@ class NgaHtmlParserTest {
 
         assertEquals("北国熊猫", names[123L])
         assertEquals("Alice", names[456L])
+    }
+
+    @Test
+    fun missingUserNameFallsBackToUid() {
+        val html = """
+            <html><body><table>
+              <tr class="postrow row2">
+                <td><a class="author b" href="nuke.php?func=ucp&amp;uid=777"></a></td>
+                <td><a id="pid1Anchor"></a><a name="l0"></a>
+                  <span class="postcontent ubbcode">正文</span>
+                </td>
+              </tr>
+            </table></body></html>
+        """.trimIndent()
+
+        val detail = NgaHtmlParser.parse(html, tid = 1L, fallbackPage = 1)
+
+        assertEquals("UID:777", detail.posts.single().author)
+    }
+
+    @Test
+    fun missingPagerUsesFallbackPage() {
+        val html = """
+            <html><body><table>
+              <tr class="postrow row2">
+                <td><a class="author b" href="nuke.php?func=ucp&amp;uid=1">Alice</a></td>
+                <td><a id="pid1Anchor"></a><a name="l0"></a>
+                  <span class="postcontent ubbcode">正文</span>
+                </td>
+              </tr>
+            </table></body></html>
+        """.trimIndent()
+
+        val detail = NgaHtmlParser.parse(html, tid = 1L, fallbackPage = 2)
+
+        assertEquals(2, detail.page)
+        assertEquals(1, detail.totalPages)
+        assertEquals(20, detail.totalRows)
+    }
+
+    @Test
+    fun emptyHtmlThrows() {
+        assertThrows(NgaException::class.java) {
+            NgaHtmlParser.parse("<html></html>", tid = 1L, fallbackPage = 1)
+        }
+    }
+
+    @Test
+    fun missingUserTableReturnsEmptyMap() {
+        assertTrue(NgaHtmlParser.parseUserNames("").isEmpty())
+        assertTrue(NgaHtmlParser.parseUserNames("""{"data":{}}""").isEmpty())
     }
 }
