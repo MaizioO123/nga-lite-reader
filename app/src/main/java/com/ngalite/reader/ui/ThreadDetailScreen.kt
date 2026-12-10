@@ -1,5 +1,9 @@
 package com.ngalite.reader.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -48,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ngalite.reader.bbcode.Bbcode
@@ -55,6 +61,7 @@ import com.ngalite.reader.bbcode.Block
 import com.ngalite.reader.bbcode.SmileyRepository
 import com.ngalite.reader.data.NgaClient
 import com.ngalite.reader.data.NgaException
+import com.ngalite.reader.data.NgaLinks
 import com.ngalite.reader.data.Post
 import com.ngalite.reader.data.ThreadDetail
 import com.ngalite.reader.ui.components.ErrorState
@@ -90,6 +97,19 @@ fun ThreadDetailScreen(
     var viewerIndex by remember { mutableStateOf(-1) }
     var videoUrl by remember { mutableStateOf<String?>(null) }
     var showJump by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    fun copyThreadLink() {
+        val linkPage = (state as? ThreadState.Success)?.detail?.page ?: page
+        val link = NgaLinks.thread(tid, linkPage)
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        if (clipboard == null) {
+            Toast.makeText(context, "无法访问剪贴板", Toast.LENGTH_SHORT).show()
+            return
+        }
+        clipboard.setPrimaryClip(ClipData.newPlainText("NGA 帖子链接", link))
+        Toast.makeText(context, "链接已复制，可粘贴分享", Toast.LENGTH_SHORT).show()
+    }
 
     fun changePage(target: Int) {
         if (target == page) return
@@ -131,6 +151,9 @@ fun ThreadDetailScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { copyThreadLink() }) {
+                        Icon(Icons.Default.Share, contentDescription = "复制帖子链接")
+                    }
                     IconButton(onClick = { reload++ }) {
                         Icon(Icons.Default.Refresh, contentDescription = "刷新")
                     }

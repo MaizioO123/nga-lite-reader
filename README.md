@@ -6,7 +6,7 @@
 
 - 下载：[GitHub Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest)
 - 包名：`com.ngalite.reader`
-- 版本：`1.0.0`（versionCode 1）
+- 版本：`1.1.0`（versionCode 2）
 - 最低系统：Android 8.0（minSdk 26），targetSdk 36
 
 ![首页](docs/screenshot-home.png)
@@ -17,6 +17,7 @@
 - 帖子列表：标题、作者、回复数、最后回复时间、锁定/推荐/附件标记；翻页、跳页、刷新；从帖子返回时保留页码和滚动位置
 - 搜索：全站 / 当前版块内搜索帖子，需要登录（NGA 要求注册用户且威望大于 0）；结果可翻页
 - 帖子详情：BBCode 渲染（粗体/斜体/下划线/删除线/颜色/字号/引用/列表/表格/折叠/链接/表情/图片）、楼层、作者、时间、点赞数、修改记录、楼中楼
+- 分享：帖子页顶栏一键复制当前帖子链接，自动带当前页码；复制后可粘贴到聊天/浏览器
 - 大帖兜底：个别帖子 NGA 返回的 JSON 会被截断，自动改用 HTML 页面解析，并从截断响应里恢复作者名
 - 排版：每层楼改成独立圆角卡片，增加楼间距、正文行高和段间距；引用/表格/折叠内容也加了内边距
 - 图片：正文用中图/缩略图省流量；全屏查看优先加载原图，原图失败回退中图；双指缩放、双击放大、同帖多图左右切换
@@ -87,7 +88,7 @@ fff9014fa93c1f7a66e2cf3b301eb0fd48af794595312a6a2d5ef46612d2cd82
 
 ## APK 架构说明
 
-`NgaLite-1.0.0.apk` 是**通用包**，同时包含 ARM 和 x86 架构，不需要按设备另选安装包：
+`NgaLite-1.1.0.apk` 是**通用包**，同时包含 ARM 和 x86 架构，不需要按设备另选安装包：
 
 - `arm64-v8a`：大多数现代 Android 手机/平板
 - `armeabi-v7a`：较老的 32 位 ARM 设备
@@ -103,10 +104,10 @@ native-code: 'arm64-v8a' 'armeabi-v7a' 'x86' 'x86_64'
 
 ## 安装
 
-从 [Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest) 下载 `NgaLite-1.0.0.apk`，或：
+从 [Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest) 下载 `NgaLite-1.1.0.apk`，或：
 
 ```powershell
-adb install -r NgaLite-1.0.0.apk
+adb install -r NgaLite-1.1.0.apk
 ```
 
 也可以把 APK 发到手机直接安装（需要允许「安装未知来源应用」）。
@@ -114,7 +115,7 @@ adb install -r NgaLite-1.0.0.apk
 当前发布包校验：
 
 ```
-SHA-256  79E416BD5FA354568F9A14C6BC16320565B6AAEFE4AEA48EE8EDBF255CD53EC6
+SHA-256  AD244DADCFBD3D81EC5AF3B70D1E28BC9C937EB0BBB4EC0A0F50D52F5D2B0D93
 ```
 
 ## 已知边界
@@ -128,8 +129,8 @@ SHA-256  79E416BD5FA354568F9A14C6BC16320565B6AAEFE4AEA48EE8EDBF255CD53EC6
 
 ## 测试记录
 
-- 单元测试 31 个：BBCode 解析、NGA JSON 解析、HTML 兜底解析、媒体类型判断、Cookie 解析
-- 模拟器实测：首页、版块列表、帖子详情、搜索、图片/GIF、原图查看、视频播放、图片/GIF 保存、视频保存、杀进程后 Cookie 持久化
+- 单元测试 32 个：BBCode 解析、NGA JSON 解析、HTML 兜底解析、媒体类型判断、Cookie 解析、帖子链接拼装
+- 模拟器实测：首页、版块列表、帖子详情、搜索、图片/GIF、原图查看、视频播放、图片/GIF 保存、视频保存、复制当前帖子链接、杀进程后 Cookie 持久化
 - release APK 已用 `apksigner` 验签；并扫描确认不包含测试用的 Cookie/uid/昵称
 
 ## 目录
