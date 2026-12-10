@@ -2,6 +2,8 @@
 
 一个 Android 端的 NGA 论坛**只读浏览器**，用 Kotlin + Jetpack Compose 实现。不是 NGA 官方 App，也不修改 NGA 的任何数据。
 
+[![Android CI](https://github.com/MaizioO123/nga-lite-reader/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/MaizioO123/nga-lite-reader/actions/workflows/build.yml)
+
 > **只读说明：** 本项目只有浏览功能，**没有发帖、回复、点赞、签到、私信、投票、编辑资料等任何写操作**。登录仅用于读取需要登录的帖子和搜索，不会代替你执行发帖、签到等行为。
 
 - 下载：[GitHub Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest)
@@ -71,6 +73,17 @@
 ```
 
 `local.properties` 里的 `sdk.dir` 指向本机 SDK，这个文件不提交。
+
+## CI
+
+`.github/workflows/build.yml` 在 push 到 `main`、PR 和手动触发时运行：
+
+- `testDebugUnitTest`
+- `lintDebug`
+- `assembleDebug`
+- 上传 `app-debug.apk` 作为 artifact
+
+CI 不接触签名 key，也不会发布 release APK；正式包仍在本地用 `keystore.properties` 签名后上传 Release。
 
 ## 签名
 
