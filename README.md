@@ -8,7 +8,7 @@
 
 - 下载：[GitHub Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest)
 - 包名：`com.ngalite.reader`
-- 版本：`1.1.4`（versionCode 6）
+- 版本：`1.1.5`（versionCode 7）
 - 最低系统：Android 8.0（minSdk 26），targetSdk 36
 
 ![首页](docs/screenshot-home.png)
@@ -23,7 +23,7 @@
 - 分享：帖子页顶栏一键复制当前帖子链接，自动带当前页码；复制后可粘贴到聊天/浏览器
 - 大帖兜底：个别帖子 NGA 返回的 JSON 会被截断，自动改用 HTML 页面解析，并从截断响应里恢复作者名
 - 排版：每层楼改成独立圆角卡片，增加楼间距、正文行高和段间距；引用/表格/折叠内容也加了内边距
-- 图片：正文用中图/缩略图省流量；全屏查看优先加载原图，原图失败回退中图；双指缩放、双击放大、同帖多图左右切换
+- 图片：正文用中图/缩略图省流量；全屏查看优先加载原图，原图失败回退中图；同一 URL 的并发加载会合并，正文和引用不会重复下载；双指缩放、双击放大、同帖多图左右切换
 - GIF：正文和全屏查看器都会播放动画（`android.graphics.Movie`，兼容 Android 8+）
 - 直链视频：`.mp4 / .webm / .m4v / .mov` 用 `TextureView + MediaPlayer` 内嵌播放，带播放/暂停/进度条
 - 保存：图片/GIF 优先保存原图，原图失败回退中图，保存到 `Pictures/NGA 轻读`；视频保存到 `Movies/NGA 轻读`（Android 10+ 走 MediaStore，Android 8/9 申请存储权限）
@@ -104,7 +104,7 @@ fff9014fa93c1f7a66e2cf3b301eb0fd48af794595312a6a2d5ef46612d2cd82
 
 ## APK 架构说明
 
-`NgaLite-1.1.4.apk` 是**通用包**，同时包含 ARM 和 x86 架构，不需要按设备另选安装包：
+`NgaLite-1.1.5.apk` 是**通用包**，同时包含 ARM 和 x86 架构，不需要按设备另选安装包：
 
 - `arm64-v8a`：大多数现代 Android 手机/平板
 - `armeabi-v7a`：较老的 32 位 ARM 设备
@@ -120,10 +120,10 @@ native-code: 'arm64-v8a' 'armeabi-v7a' 'x86' 'x86_64'
 
 ## 安装
 
-从 [Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest) 下载 `NgaLite-1.1.4.apk`，或：
+从 [Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest) 下载 `NgaLite-1.1.5.apk`，或：
 
 ```powershell
-adb install -r NgaLite-1.1.4.apk
+adb install -r NgaLite-1.1.5.apk
 ```
 
 也可以把 APK 发到手机直接安装（需要允许「安装未知来源应用」）。
@@ -131,7 +131,7 @@ adb install -r NgaLite-1.1.4.apk
 当前发布包校验：
 
 ```
-SHA-256  E48267A2A5F7E6F0609BE3FF69A1BE0CBCAB71B34C90ABA37DE57D87C4B12BDA
+SHA-256  DB12582F97ABA22C8E2F4F3BE89A6A470CD4369ABFD73022EA0005C0E57ED53F
 ```
 
 ## 已知边界

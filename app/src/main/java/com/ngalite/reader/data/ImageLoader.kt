@@ -4,10 +4,16 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 
 data class LoadedImage(
     val bitmap: Bitmap,
@@ -26,21 +32,47 @@ object ImageLoader {
         override fun sizeOf(key: String, value: LoadedImage): Int = value.bitmap.byteCount
     }
     private val http = NgaHttp({ "" })
+    private val requestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val inFlight = ConcurrentHashMap<String, Deferred<LoadedImage?>>()
 
     fun cacheDir(context: Context): File = File(context.cacheDir, "images").apply { mkdirs() }
 
-    suspend fun load(context: Context, url: String, reqWidth: Int = 1080): LoadedImage? =
-        withContext(Dispatchers.IO) {
-            if (url.isBlank()) return@withContext null
-            val bucket = bucketOf(reqWidth)
-            val key = "$url#$bucket"
-            memory.get(key)?.let { return@withContext it }
+    suspend fun load(context: Context, url: String, reqWidth: Int = 1080): LoadedImage? {
+        if (url.isBlank()) return null
+        val bucket = bucketOf(reqWidth)
+        val key = "$url#$bucket"
+        memory.get(key)?.let { return it }
 
-            val file = cacheFile(context, url) ?: return@withContext null
-            val loaded = decode(file, bucket) ?: return@withContext null
-            memory.put(key, loaded)
-            loaded
+        val running = inFlight[key]
+        if (running != null) return running.await()
+
+        // 共享请求不绑定调用方页面；页面退出不会把另一个页面的同一张图取消。
+        val appContext = context.applicationContext
+        val request = requestScope.async(start = CoroutineStart.LAZY) {
+            loadInternal(appContext, url, key, bucket)
         }
+        val winner = inFlight.putIfAbsent(key, request)
+        if (winner != null) {
+            request.cancel()
+            return winner.await()
+        }
+
+        request.invokeOnCompletion { inFlight.remove(key, request) }
+        request.start()
+        return request.await()
+    }
+
+    private suspend fun loadInternal(
+        context: Context,
+        url: String,
+        key: String,
+        bucket: Int,
+    ): LoadedImage? = withContext(Dispatchers.IO) {
+        val file = cacheFile(context, url) ?: return@withContext null
+        val loaded = decode(file, bucket) ?: return@withContext null
+        memory.put(key, loaded)
+        loaded
+    }
 
     /** 全屏查看用：优先原图，原图下载/解码失败再回退到列表里的中图。 */
     suspend fun loadBest(context: Context, url: String, reqWidth: Int = 1080): LoadedImage? {
