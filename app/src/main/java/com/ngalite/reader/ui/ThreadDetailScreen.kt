@@ -81,14 +81,18 @@ private sealed interface ThreadState {
 fun ThreadDetailScreen(
     tid: Long,
     initialTitle: String?,
+    initialPage: Int = 1,
     client: NgaClient,
     smileys: SmileyRepository,
     loginEpoch: Int,
     onBack: () -> Unit,
     onLogin: () -> Unit,
     onOpenThread: (Long) -> Unit,
+    onViewed: (ThreadDetail) -> Unit,
 ) {
-    var page by rememberSaveable(tid) { mutableIntStateOf(1) }
+    var page by rememberSaveable(tid, initialPage) {
+        mutableIntStateOf(initialPage.coerceAtLeast(1))
+    }
     var reload by remember { mutableIntStateOf(0) }
     var state by remember { mutableStateOf<ThreadState>(ThreadState.Loading) }
     val listState = rememberLazyListState()
@@ -120,7 +124,9 @@ fun ThreadDetailScreen(
     LaunchedEffect(tid, page, reload, loginEpoch) {
         state = ThreadState.Loading
         state = try {
-            ThreadState.Success(client.readThread(tid, page))
+            val detail = client.readThread(tid, page)
+            onViewed(detail)
+            ThreadState.Success(detail)
         } catch (e: NgaException) {
             ThreadState.Error(e.message ?: "加载失败", e.loginRequired)
         } catch (e: Exception) {

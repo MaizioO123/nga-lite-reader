@@ -8,7 +8,7 @@
 
 - 下载：[GitHub Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest)
 - 包名：`com.ngalite.reader`
-- 版本：`1.1.5`（versionCode 7）
+- 版本：`1.2.0`（versionCode 8）
 - 最低系统：Android 8.0（minSdk 26），targetSdk 36
 
 ![首页](docs/screenshot-home.png)
@@ -16,6 +16,7 @@
 ## 功能
 
 - 版块：常用版块宫格、全部版块目录（按分组、支持搜索）、我的收藏版块（自动换行，无需横向滑动）
+- 浏览历史：自动记录最近看过的 200 个帖子，按最近浏览排序、同帖去重；支持按标题/版块搜索，可一键清空
 - 帖子列表：标题、作者、回复数、最后回复时间、锁定/推荐/附件标记；翻页、跳页、刷新；从帖子返回时保留页码和滚动位置
 - 分页栏：上一页/下一页图标保留，左右整侧区域可点击翻页；中间页码为纯文字，点击文字跳页，不再绘制胶囊背景
 - 搜索：全站 / 当前版块内搜索帖子，需要登录（NGA 要求注册用户且威望大于 0）；结果可翻页
@@ -104,7 +105,7 @@ fff9014fa93c1f7a66e2cf3b301eb0fd48af794595312a6a2d5ef46612d2cd82
 
 ## APK 架构说明
 
-`NgaLite-1.1.5.apk` 是**通用包**，同时包含 ARM 和 x86 架构，不需要按设备另选安装包：
+`NgaLite-1.2.0.apk` 是**通用包**，同时包含 ARM 和 x86 架构，不需要按设备另选安装包：
 
 - `arm64-v8a`：大多数现代 Android 手机/平板
 - `armeabi-v7a`：较老的 32 位 ARM 设备
@@ -120,10 +121,10 @@ native-code: 'arm64-v8a' 'armeabi-v7a' 'x86' 'x86_64'
 
 ## 安装
 
-从 [Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest) 下载 `NgaLite-1.1.5.apk`，或：
+从 [Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest) 下载 `NgaLite-1.2.0.apk`，或：
 
 ```powershell
-adb install -r NgaLite-1.1.5.apk
+adb install -r NgaLite-1.2.0.apk
 ```
 
 也可以把 APK 发到手机直接安装（需要允许「安装未知来源应用」）。
@@ -131,7 +132,7 @@ adb install -r NgaLite-1.1.5.apk
 当前发布包校验：
 
 ```
-SHA-256  DB12582F97ABA22C8E2F4F3BE89A6A470CD4369ABFD73022EA0005C0E57ED53F
+SHA-256  290AB80A1AA2D4168E16FD61E82B6D3E4887E066B70131FB8E3078DEBA2B4312
 ```
 
 ## 已知边界
@@ -145,7 +146,7 @@ SHA-256  DB12582F97ABA22C8E2F4F3BE89A6A470CD4369ABFD73022EA0005C0E57ED53F
 
 ## 测试记录
 
-- 单元测试 37 个：BBCode 解析、NGA JSON 解析、HTML 兜底解析、媒体类型判断、Cookie 解析、帖子链接拼装
+- 单元测试 39 个：BBCode 解析、NGA JSON 解析、HTML 兜底解析、媒体类型判断、Cookie 解析、帖子链接拼装、浏览历史策略
 - 模拟器实测：首页、版块列表、帖子详情、搜索、图片/GIF、原图查看、视频播放、图片/GIF 保存、视频保存、复制当前帖子链接、杀进程后 Cookie 持久化
 - release APK 已用 `apksigner` 验签；并扫描确认不包含测试用的 Cookie/uid/昵称
 

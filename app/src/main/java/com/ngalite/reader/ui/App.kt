@@ -17,6 +17,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import com.ngalite.reader.bbcode.SmileyRepository
+import com.ngalite.reader.data.HistoryEntry
+import com.ngalite.reader.data.HistoryStore
 import com.ngalite.reader.data.NgaClient
 import com.ngalite.reader.data.SessionStore
 import com.ngalite.reader.ui.components.SystemBars
@@ -27,11 +29,13 @@ sealed interface Screen {
     data object Home : Screen
     data object Directory : Screen
     data object Settings : Screen
+    data object History : Screen
     data class ThreadList(val fid: Int, val name: String) : Screen
     data class Thread(
         val tid: Long,
         val fid: Int = 0,
         val title: String? = null,
+        val page: Int = 1,
     ) : Screen
     data class Search(val fid: Int?, val forumName: String?) : Screen
 }
@@ -71,8 +75,11 @@ fun NgaLiteApp(
     val context = LocalContext.current
     val client = remember { NgaClient(context, session) }
     val smileys = remember { SmileyRepository(context) }
+    val historyStore = remember { HistoryStore(context) }
     val nav = remember { NavState() }
     val screenStateHolder = rememberSaveableStateHolder()
+
+    var historyVersion by remember { mutableIntStateOf(0) }
 
     var themeMode by remember { mutableStateOf(session.themeMode) }
     var fontScale by remember { mutableFloatStateOf(session.fontScale) }
@@ -128,8 +135,9 @@ fun NgaLiteApp(
                     Screen.Home -> "home"
                     Screen.Directory -> "directory"
                     Screen.Settings -> "settings"
+                    Screen.History -> "history"
                     is Screen.ThreadList -> "list:${screen.fid}"
-                    is Screen.Thread -> "thread:${screen.tid}"
+                    is Screen.Thread -> "thread:${screen.tid}:${screen.page}"
                     is Screen.Search -> "search:${screen.fid ?: "all"}"
                 }
                 screenStateHolder.SaveableStateProvider(screenKey) {
@@ -144,6 +152,7 @@ fun NgaLiteApp(
                         onOpenDirectory = { nav.push(Screen.Directory) },
                         onOpenSettings = { nav.push(Screen.Settings) },
                         onOpenSearch = { nav.push(Screen.Search(null, null)) },
+                        onOpenHistory = { nav.push(Screen.History) },
                         onLogin = { showLogin = true },
                     )
 
@@ -189,12 +198,35 @@ fun NgaLiteApp(
                     is Screen.Thread -> ThreadDetailScreen(
                         tid = screen.tid,
                         initialTitle = screen.title,
+                        initialPage = screen.page,
                         client = client,
                         smileys = smileys,
                         loginEpoch = loginEpoch,
                         onBack = { nav.pop() },
                         onLogin = { showLogin = true },
                         onOpenThread = { tid -> nav.push(Screen.Thread(tid)) },
+                        onViewed = { detail ->
+                            historyStore.record(
+                                HistoryEntry(
+                                    tid = detail.tid,
+                                    fid = detail.fid,
+                                    title = detail.subject,
+                                    forumName = detail.forumName,
+                                    page = detail.page,
+                                    viewedAt = System.currentTimeMillis(),
+                                )
+                            )
+                            historyVersion++
+                        },
+                    )
+
+                    Screen.History -> HistoryScreen(
+                        store = historyStore,
+                        refreshKey = historyVersion,
+                        onBack = { nav.pop() },
+                        onOpen = { entry ->
+                            nav.push(Screen.Thread(entry.tid, entry.fid, entry.title, entry.page))
+                        },
                     )
 
                     is Screen.Search -> SearchScreen(

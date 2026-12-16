@@ -85,6 +85,7 @@ fun HomeScreen(
     onOpenDirectory: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenHistory: () -> Unit,
     onLogin: () -> Unit,
 ) {
     var favorites by remember { mutableStateOf<List<ForumRef>>(emptyList()) }
@@ -149,6 +150,10 @@ fun HomeScreen(
         item {
             Spacer(Modifier.height(6.dp))
             BrowseAllCard(onClick = onOpenDirectory)
+        }
+        item {
+            Spacer(Modifier.height(6.dp))
+            HistoryCard(onClick = onOpenHistory)
         }
         item { FooterNote() }
     }
@@ -394,6 +399,46 @@ private fun BrowseAllCard(onClick: () -> Unit) {
                 Text("浏览全部版块", style = MaterialTheme.typography.titleSmall)
                 Text(
                     "游戏、数码、二次元、生活……",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                Icons.Default.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HistoryCard(onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Default.List,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text("浏览历史", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "最近看过的帖子，最多保留 200 条",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
