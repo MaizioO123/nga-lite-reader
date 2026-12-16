@@ -193,6 +193,7 @@ fun NgaLiteApp(
                         },
                         onLogin = { showLogin = true },
                         onOpenSearch = { nav.push(Screen.Search(screen.fid, screen.name)) },
+                        onOpenHistory = { nav.push(Screen.History) },
                     )
 
                     is Screen.Thread -> ThreadDetailScreen(

@@ -45,8 +45,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ngalite.reader.R
 import com.ngalite.reader.data.NgaClient
 import com.ngalite.reader.data.NgaException
 import com.ngalite.reader.data.ThreadListPage
@@ -74,6 +76,7 @@ fun ThreadListScreen(
     onOpenThread: (ThreadSummary) -> Unit,
     onLogin: () -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenHistory: () -> Unit,
 ) {
     var page by rememberSaveable(fid) { mutableIntStateOf(1) }
     var reload by remember { mutableIntStateOf(0) }
@@ -128,14 +131,17 @@ fun ThreadListScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onOpenHistory) {
+                        Icon(
+                            painterResource(R.drawable.ic_history),
+                            contentDescription = "浏览历史",
+                        )
+                    }
                     IconButton(onClick = onOpenSearch) {
                         Icon(Icons.Default.Search, contentDescription = "搜索本版")
                     }
                     IconButton(onClick = { reload++ }) {
                         Icon(Icons.Default.Refresh, contentDescription = "刷新")
-                    }
-                    if (success != null) {
-                        TextButton(onClick = { showJump = true }) { Text("跳页") }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
