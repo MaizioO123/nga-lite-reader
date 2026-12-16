@@ -169,10 +169,9 @@ fun VideoPlayerDialog(
             textureView.surfaceTexture?.let { prepare(it) }
         }
         onDispose {
-            runCatching {
-                player?.stop()
-                player?.release()
-            }
+            runCatching { player?.setSurface(null) }
+            runCatching { player?.stop() }
+            runCatching { player?.release() }
             player = null
         }
     }

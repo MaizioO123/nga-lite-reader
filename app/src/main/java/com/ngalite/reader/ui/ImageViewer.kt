@@ -228,8 +228,12 @@ private fun ZoomableRemoteImage(
         return
     }
     val context = LocalContext.current
+    var loadFailed by remember(url) { mutableStateOf(false) }
     val image by produceState<LoadedImage?>(initialValue = null, url) {
-        value = ImageLoader.loadBest(context, url, 2048)
+        loadFailed = false
+        val loaded = ImageLoader.loadBest(context, url, 2048)
+        if (loaded == null) loadFailed = true
+        value = loaded
     }
     var scale by remember(url) { mutableFloatStateOf(1f) }
     var offset by remember(url) { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
@@ -272,6 +276,8 @@ private fun ZoomableRemoteImage(
                         translationY = offset.y
                     },
             )
+        } else if (loadFailed) {
+            Text("图片加载失败", color = Color.White, style = MaterialTheme.typography.bodySmall)
         } else {
             CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp)
         }

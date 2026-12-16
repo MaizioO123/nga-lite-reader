@@ -8,7 +8,7 @@
 
 - 下载：[GitHub Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest)
 - 包名：`com.ngalite.reader`
-- 版本：`1.3.1`（versionCode 13）
+- 版本：`1.3.2`（versionCode 14）
 - 最低系统：Android 8.0（minSdk 26），targetSdk 36
 
 ![首页](docs/screenshot-home.png)
@@ -27,7 +27,7 @@
 - 排版：每层楼改成独立圆角卡片，增加楼间距、正文行高和段间距；引用/表格/折叠内容也加了内边距
 - 图片：正文用中图/缩略图省流量；全屏查看优先加载原图，原图失败回退中图；同一 URL 的并发加载会合并，正文和引用不会重复下载；图片缓存默认上限 200 MB，可在设置 50–2000 MB 调整，超限按最近访问时间淘汰最久的缓存；双指缩放、双击放大、同帖多图左右切换
 - GIF：正文和全屏查看器都会播放动画（`android.graphics.Movie`，兼容 Android 8+）
-- 直链视频：`.mp4 / .webm / .m4v / .mov` 用 `TextureView + MediaPlayer` 内嵌播放，带播放/暂停/进度条
+- 直链视频：`.mp4 / .webm / .m4v / .mov` 用 `TextureView + MediaPlayer` 内嵌播放，带播放/暂停/进度条；保存视频改为流式下载到临时文件再写相册，不会把大视频整段读进内存
 - 保存：图片/GIF 优先保存原图，原图失败回退中图，保存到 `Pictures/NGA 轻读`；视频保存到 `Movies/NGA 轻读`（Android 10+ 走 MediaStore，Android 8/9 申请存储权限）
 - 外链：B 站/优酷/微博等非直链视频保持为链接，点击跳系统浏览器
 - 外观：默认深色主题 + 蓝色强调色，深色模式正文用低亮度灰白；可在设置切换跟随系统/浅色/深色；正文字号调节
@@ -108,7 +108,7 @@ fff9014fa93c1f7a66e2cf3b301eb0fd48af794595312a6a2d5ef46612d2cd82
 
 ## APK 架构说明
 
-`NgaLite-1.3.1.apk` 是**通用包**，同时包含 ARM 和 x86 架构，不需要按设备另选安装包：
+`NgaLite-1.3.2.apk` 是**通用包**，同时包含 ARM 和 x86 架构，不需要按设备另选安装包：
 
 - `arm64-v8a`：大多数现代 Android 手机/平板
 - `armeabi-v7a`：较老的 32 位 ARM 设备
@@ -124,10 +124,10 @@ native-code: 'arm64-v8a' 'armeabi-v7a' 'x86' 'x86_64'
 
 ## 安装
 
-从 [Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest) 下载 `NgaLite-1.3.1.apk`，或：
+从 [Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest) 下载 `NgaLite-1.3.2.apk`，或：
 
 ```powershell
-adb install -r NgaLite-1.3.1.apk
+adb install -r NgaLite-1.3.2.apk
 ```
 
 也可以把 APK 发到手机直接安装（需要允许「安装未知来源应用」）。
@@ -135,7 +135,7 @@ adb install -r NgaLite-1.3.1.apk
 当前发布包校验：
 
 ```
-SHA-256  C2D3ACF8E1452B1AB2EE545A2D922B1873C2A8A1057000448B6A9F9F08D19D29
+SHA-256  25AAF69BFA845D5AFB2B4AD0F13EB4F042F0CB9A1AAED3F1873E05D889CDF637
 ```
 
 ## 已知边界

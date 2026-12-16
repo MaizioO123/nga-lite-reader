@@ -1,6 +1,6 @@
 package com.ngalite.reader.data
 
-import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -46,7 +46,35 @@ class NgaHttp(
     }
 
     fun getBytes(url: String, referer: String = baseUrl): ByteArray {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+        val conn = openBytesConnection(url, referer)
+        try {
+            val code = conn.responseCode
+            if (code !in 200..299) throw IOException("媒体下载失败：HTTP $code")
+            return conn.inputStream.use { it.readBytes() }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /** 流式下载到文件，避免大视频整段进内存。 */
+    fun downloadToFile(url: String, dest: File, referer: String = baseUrl) {
+        val conn = openBytesConnection(url, referer)
+        try {
+            val code = conn.responseCode
+            if (code !in 200..299) throw IOException("媒体下载失败：HTTP $code")
+            dest.parentFile?.mkdirs()
+            conn.inputStream.use { input ->
+                dest.outputStream().use { output ->
+                    input.copyTo(output, 64 * 1024)
+                }
+            }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun openBytesConnection(url: String, referer: String): HttpURLConnection =
+        (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 15_000
             readTimeout = 30_000
@@ -60,14 +88,6 @@ class NgaHttp(
                 if (cookie.isNotBlank()) setRequestProperty("Cookie", cookie)
             }
         }
-        try {
-            val code = conn.responseCode
-            if (code !in 200..299) throw IOException("图片下载失败：HTTP $code")
-            return conn.inputStream.use { it.readBytes() }
-        } finally {
-            conn.disconnect()
-        }
-    }
 
     private fun readBody(stream: java.io.InputStream?, encoding: String?): ByteArray {
         if (stream == null) return ByteArray(0)
@@ -111,5 +131,3 @@ class NgaHttp(
         }
     }
 }
-
-private fun ByteArrayOutputStream.trimmed(): ByteArray = toByteArray()

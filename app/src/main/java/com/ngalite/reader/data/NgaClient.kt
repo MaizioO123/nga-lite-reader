@@ -36,7 +36,6 @@ class NgaClient(
         query: String,
         fid: Int?,
         page: Int,
-        searchContent: Boolean = false,
     ): ThreadListPage = withContext(Dispatchers.IO) {
         val params = mutableMapOf(
             "key" to query,
@@ -44,7 +43,6 @@ class NgaClient(
             "__output" to "11",
         )
         if (fid != null) params["fid"] = fid.toString()
-        if (searchContent) params["content"] = "1"
         val json = requestJson("thread.php", params)
         throwIfError(json)
         NgaParser.parseThreadList(json, fid ?: 0, page)

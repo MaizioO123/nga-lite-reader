@@ -12,6 +12,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.OutputStream
 
 /**
  * 把图片/GIF/视频写到系统相册：
@@ -41,7 +42,7 @@ object MediaSaver {
             val mime = MediaType.imageMime(url, bytes)
             val extension = MediaType.extensionOf(url, if (mime == "image/gif") "gif" else "jpg")
             val name = MediaType.displayName(url, extension)
-            saveToGallery(context, bytes, name, mime, isVideo = false)
+            saveToGallery(context, name, mime, isVideo = false) { it.write(bytes) }
         }
     }
 
@@ -56,11 +57,19 @@ object MediaSaver {
 
     suspend fun saveVideo(context: Context, url: String): Result<Uri> = withContext(Dispatchers.IO) {
         runCatching {
-            val bytes = downloadWithCookie(context, url) ?: error("视频下载失败")
-            val mime = MediaType.videoMime(url)
-            val extension = MediaType.extensionOf(url, "mp4")
-            val name = MediaType.displayName(url, extension)
-            saveToGallery(context, bytes, name, mime, isVideo = true)
+            val tmp = File(context.cacheDir, "video-${System.nanoTime()}.tmp")
+            try {
+                val cookie = SessionStore(context).cookie
+                NgaHttp({ cookie }).downloadToFile(url, tmp)
+                val mime = MediaType.videoMime(url)
+                val extension = MediaType.extensionOf(url, "mp4")
+                val name = MediaType.displayName(url, extension)
+                saveToGallery(context, name, mime, isVideo = true) { output ->
+                    tmp.inputStream().use { it.copyTo(output, 64 * 1024) }
+                }
+            } finally {
+                tmp.delete()
+            }
         }
     }
 
@@ -73,10 +82,10 @@ object MediaSaver {
 
     private fun saveToGallery(
         context: Context,
-        bytes: ByteArray,
         name: String,
         mime: String,
         isVideo: Boolean,
+        write: (OutputStream) -> Unit,
     ): Uri {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val resolver = context.contentResolver
@@ -97,7 +106,7 @@ object MediaSaver {
             }
             val uri = resolver.insert(collection, values) ?: error("无法创建相册条目")
             try {
-                resolver.openOutputStream(uri)?.use { it.write(bytes) } ?: error("无法写入文件")
+                resolver.openOutputStream(uri)?.use(write) ?: error("无法写入文件")
                 values.clear()
                 values.put(MediaStore.MediaColumns.IS_PENDING, 0)
                 resolver.update(uri, values, null, null)
@@ -122,7 +131,7 @@ object MediaSaver {
             file = File(folder, "${base}_$index.$ext")
             index++
         }
-        file.writeBytes(bytes)
+        file.outputStream().use(write)
         MediaScannerConnection.scanFile(context, arrayOf(file.absolutePath), arrayOf(mime), null)
         return Uri.fromFile(file)
     }

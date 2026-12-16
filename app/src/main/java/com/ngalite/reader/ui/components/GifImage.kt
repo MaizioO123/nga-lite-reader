@@ -16,7 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -134,13 +137,21 @@ fun GifFullScreenImage(
     onTap: () -> Unit,
 ) {
     val context = LocalContext.current
+    var failed by remember(url) { mutableStateOf(false) }
     val bytes by produceState<ByteArray?>(initialValue = null, url) {
-        value = ImageLoader.readBytesBest(context, url)?.takeIf { MediaType.isGifBytes(it) }
+        failed = false
+        val loaded = ImageLoader.readBytesBest(context, url)?.takeIf { MediaType.isGifBytes(it) }
+        if (loaded == null) failed = true
+        value = loaded
     }
     val data = bytes
     if (data == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp)
+            if (failed) {
+                Text("GIF 加载失败", color = Color.White)
+            } else {
+                CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp)
+            }
         }
         return
     }

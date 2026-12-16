@@ -117,10 +117,6 @@ class SessionStore(context: Context) {
         }
     }
 
-    fun markExpired() {
-        clearLogin()
-    }
-
     private fun writeCookie(value: String): Boolean {
         if (value.isBlank()) {
             prefs.edit().remove(KEY_COOKIE_ENC).remove(KEY_COOKIE).apply()
