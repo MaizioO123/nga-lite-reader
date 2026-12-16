@@ -46,10 +46,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ngalite.reader.R
 import com.ngalite.reader.data.ForumRef
 import com.ngalite.reader.data.NgaClient
 import com.ngalite.reader.data.SessionStore
@@ -112,6 +114,7 @@ fun HomeScreen(
                 session = session,
                 onOpenSettings = onOpenSettings,
                 onOpenSearch = onOpenSearch,
+                onOpenHistory = onOpenHistory,
             )
         }
         if (!session.isLoggedIn) {
@@ -151,10 +154,6 @@ fun HomeScreen(
             Spacer(Modifier.height(6.dp))
             BrowseAllCard(onClick = onOpenDirectory)
         }
-        item {
-            Spacer(Modifier.height(6.dp))
-            HistoryCard(onClick = onOpenHistory)
-        }
         item { FooterNote() }
     }
 }
@@ -164,6 +163,7 @@ private fun HomeHeader(
     session: SessionStore,
     onOpenSettings: () -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenHistory: () -> Unit,
 ) {
     Column(
         Modifier
@@ -195,6 +195,13 @@ private fun HomeHeader(
                     "艾泽拉斯国家地理 · 非官方阅读器",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            IconButton(onClick = onOpenHistory) {
+                Icon(
+                    painterResource(R.drawable.ic_history),
+                    contentDescription = "浏览历史",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             IconButton(onClick = onOpenSearch) {
@@ -399,46 +406,6 @@ private fun BrowseAllCard(onClick: () -> Unit) {
                 Text("浏览全部版块", style = MaterialTheme.typography.titleSmall)
                 Text(
                     "游戏、数码、二次元、生活……",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(
-                Icons.Default.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun HistoryCard(onClick: () -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
-        Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                Icons.Default.List,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text("浏览历史", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "最近看过的帖子，最多保留 200 条",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
