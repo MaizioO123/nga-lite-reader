@@ -55,6 +55,8 @@ import com.ngalite.reader.R
 import com.ngalite.reader.data.ForumRef
 import com.ngalite.reader.data.NgaClient
 import com.ngalite.reader.data.SessionStore
+import kotlinx.coroutines.CancellationException
+import java.util.concurrent.atomic.AtomicInteger
 
 private val quickForums = listOf(
     ForumRef(7, "艾泽拉斯议事厅", "魔兽世界"),
@@ -91,16 +93,24 @@ fun HomeScreen(
     onLogin: () -> Unit,
 ) {
     var favorites by remember { mutableStateOf<List<ForumRef>>(emptyList()) }
-    var favoritesLoading by remember { mutableStateOf(false) }
+    val favoritesCounter = remember { AtomicInteger(0) }
 
     LaunchedEffect(loginEpoch, session.isLoggedIn) {
+        val requestId = favoritesCounter.incrementAndGet()
         if (!session.isLoggedIn) {
             favorites = emptyList()
             return@LaunchedEffect
         }
-        favoritesLoading = true
-        favorites = runCatching { client.forumFavorites() }.getOrDefault(emptyList())
-        favoritesLoading = false
+        val result = try {
+            client.forumFavorites()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyList()
+        }
+        if (requestId == favoritesCounter.get()) {
+            favorites = result
+        }
     }
 
     LazyColumn(

@@ -50,6 +50,8 @@ import com.ngalite.reader.data.ForumGroup
 import com.ngalite.reader.data.ForumRef
 import com.ngalite.reader.data.NgaClient
 import com.ngalite.reader.ui.components.ErrorState
+import kotlinx.coroutines.CancellationException
+import java.util.concurrent.atomic.AtomicInteger
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,14 +65,30 @@ fun ForumDirectoryScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
+    val requestCounter = remember { AtomicInteger(0) }
 
     LaunchedEffect(reload) {
+        val requestId = requestCounter.incrementAndGet()
         loading = true
         error = null
-        runCatching { client.forumDirectory() }
-            .onSuccess { groups = it }
-            .onFailure { error = it.message ?: "版块列表加载失败" }
-        loading = false
+        var failure: String? = null
+        val result = try {
+            client.forumDirectory(forceRefresh = reload > 0)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failure = e.message ?: "版块列表加载失败"
+            null
+        }
+        if (requestId == requestCounter.get()) {
+            if (result != null) {
+                groups = result
+                error = null
+            } else if (failure != null) {
+                error = failure
+            }
+            loading = false
+        }
     }
 
     val filtered = remember(groups, query) {

@@ -55,6 +55,10 @@ class NgaHttp(
             setRequestProperty("User-Agent", USER_AGENT)
             setRequestProperty("Referer", referer)
             setRequestProperty("Accept", "image/*,*/*;q=0.8")
+            if (MediaType.isNgaUrl(url)) {
+                val cookie = cookieProvider()
+                if (cookie.isNotBlank()) setRequestProperty("Cookie", cookie)
+            }
         }
         try {
             val code = conn.responseCode

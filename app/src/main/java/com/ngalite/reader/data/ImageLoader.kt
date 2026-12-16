@@ -42,8 +42,8 @@ object ImageLoader {
 
     suspend fun load(context: Context, url: String, reqWidth: Int = 1080): LoadedImage? {
         if (url.isBlank()) return null
-        val bucket = bucketOf(reqWidth)
-        val key = "$url#$bucket"
+        val width = reqWidth.coerceAtLeast(64)
+        val key = "$url#$width"
         memory.get(key)?.let { return it }
 
         val running = inFlight[key]
@@ -52,7 +52,7 @@ object ImageLoader {
         // 共享请求不绑定调用方页面；页面退出不会把另一个页面的同一张图取消。
         val appContext = context.applicationContext
         val request = requestScope.async(start = CoroutineStart.LAZY) {
-            loadInternal(appContext, url, key, bucket)
+            loadInternal(appContext, url, key, width)
         }
         val winner = inFlight.putIfAbsent(key, request)
         if (winner != null) {
@@ -69,12 +69,27 @@ object ImageLoader {
         context: Context,
         url: String,
         key: String,
-        bucket: Int,
+        reqWidth: Int,
     ): LoadedImage? = withContext(Dispatchers.IO) {
         val file = cacheFile(context, url) ?: return@withContext null
-        val loaded = decode(file, bucket) ?: return@withContext null
-        memory.put(key, loaded)
-        loaded
+        val loaded = decode(file, reqWidth)
+        if (loaded != null) {
+            memory.put(key, loaded)
+            maybeTrim(context)
+            return@withContext loaded
+        }
+
+        // 缓存文件损坏/是 200 的 HTML：删掉重下一次，避免这个 URL 永久失败。
+        file.delete()
+        val retryFile = cacheFile(context, url) ?: return@withContext null
+        val retried = decode(retryFile, reqWidth)
+        if (retried == null) {
+            retryFile.delete()
+            return@withContext null
+        }
+        memory.put(key, retried)
+        maybeTrim(context)
+        retried
     }
 
     /** 全屏查看用：优先原图，原图下载/解码失败再回退到列表里的中图。 */
@@ -90,7 +105,9 @@ object ImageLoader {
     suspend fun readBytes(context: Context, url: String): ByteArray? =
         withContext(Dispatchers.IO) {
             val file = cacheFile(context, url) ?: return@withContext null
-            runCatching { file.readBytes() }.getOrNull()
+            val bytes = runCatching { file.readBytes() }.getOrNull()
+            if (bytes != null) maybeTrim(context)
+            bytes
         }
 
     /** 保存/全屏 GIF 用：优先原图，失败再回退中图。 */
@@ -116,7 +133,10 @@ object ImageLoader {
         if (url.isBlank()) return null
         val dir = cacheDir(context)
         val file = File(dir, sha1(url))
-        if (file.exists() && file.length() > 0L) return file
+        if (file.exists() && file.length() > 0L) {
+            file.setLastModified(System.currentTimeMillis())
+            return file
+        }
 
         val bytes = runCatching { http.getBytes(url) }.getOrNull() ?: return null
         if (bytes.isEmpty()) return null
@@ -129,7 +149,6 @@ object ImageLoader {
             }
         }.onFailure { tmp.delete() }
         if (file.exists() && file.length() > 0L) {
-            maybeTrim(context)
             return file
         }
         return null
@@ -155,28 +174,30 @@ object ImageLoader {
         return sample
     }
 
-    private fun bucketOf(reqWidth: Int): Int = when {
-        reqWidth <= 256 -> 256
-        reqWidth <= 512 -> 512
-        reqWidth <= 1024 -> 1024
-        else -> 2048
-    }
-
     fun diskSize(context: Context): Long {
         val dir = File(context.cacheDir, "images")
         if (!dir.exists()) return 0L
         return dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
     }
 
-    /** 超过上限时从最旧的图片开始删，返回删除后的磁盘占用。 */
+    /** 超过上限时从最久未访问的缓存开始删，返回删除后的磁盘占用。 */
     fun trimToLimit(context: Context, maxBytes: Long): Long {
         if (maxBytes <= 0L) return diskSize(context)
         val dir = File(context.cacheDir, "images")
-        val files = dir.listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") } ?: return 0L
+        val all = dir.listFiles()?.filter { it.isFile } ?: return 0L
+        val now = System.currentTimeMillis()
+        all.filter { it.name.endsWith(".tmp") && now - it.lastModified() > 60 * 60 * 1000L }
+            .forEach { it.delete() }
+
+        val files = all.filter { !it.name.endsWith(".tmp") }
+        val evicted = CachePolicy.evictedPaths(
+            files = files.map {
+                CacheFileInfo(it.absolutePath, it.length(), it.lastModified())
+            },
+            maxBytes = maxBytes,
+        ).toSet()
         var total = files.sumOf { it.length() }
-        if (total <= maxBytes) return total
-        files.sortedBy { it.lastModified() }.forEach { file ->
-            if (total <= maxBytes) return@forEach
+        files.filter { it.absolutePath in evicted }.forEach { file ->
             val size = file.length()
             if (file.delete()) total -= size
         }

@@ -52,6 +52,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.ngalite.reader.data.MediaSaver
+import com.ngalite.reader.data.MediaType
 import com.ngalite.reader.data.SessionStore
 import com.ngalite.reader.ui.components.findActivity
 import kotlinx.coroutines.delay
@@ -141,7 +142,7 @@ fun VideoPlayerDialog(
                 "Referer" to "https://bbs.nga.cn/",
             )
             val cookie = SessionStore(context).cookie
-            if (cookie.isNotBlank()) headers["Cookie"] = cookie
+            if (cookie.isNotBlank() && MediaType.isNgaUrl(url)) headers["Cookie"] = cookie
             mp.setDataSource(context, Uri.parse(url), headers)
             mp.prepareAsync()
         }.onFailure {

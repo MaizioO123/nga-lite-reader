@@ -68,7 +68,9 @@ import com.ngalite.reader.ui.components.ErrorState
 import com.ngalite.reader.ui.components.LoadingBox
 import com.ngalite.reader.ui.components.PageBar
 import com.ngalite.reader.ui.components.collectImageUrls
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicInteger
 
 private sealed interface ThreadState {
     data object Loading : ThreadState
@@ -97,6 +99,7 @@ fun ThreadDetailScreen(
     var state by remember { mutableStateOf<ThreadState>(ThreadState.Loading) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val requestCounter = remember { AtomicInteger(0) }
     var viewerImages by remember { mutableStateOf<List<String>>(emptyList()) }
     var viewerIndex by remember { mutableStateOf(-1) }
     var videoUrl by remember { mutableStateOf<String?>(null) }
@@ -122,15 +125,23 @@ fun ThreadDetailScreen(
     }
 
     LaunchedEffect(tid, page, reload, loginEpoch) {
+        val requestId = requestCounter.incrementAndGet()
         state = ThreadState.Loading
-        state = try {
+        val nextState = try {
             val detail = client.readThread(tid, page)
-            onViewed(detail)
+            if (requestId == requestCounter.get()) {
+                onViewed(detail)
+            }
             ThreadState.Success(detail)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: NgaException) {
             ThreadState.Error(e.message ?: "加载失败", e.loginRequired)
         } catch (e: Exception) {
             ThreadState.Error(e.message ?: "网络连接失败", false)
+        }
+        if (requestId == requestCounter.get()) {
+            state = nextState
         }
     }
 

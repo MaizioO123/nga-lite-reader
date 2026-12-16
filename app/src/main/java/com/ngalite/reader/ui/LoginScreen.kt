@@ -50,6 +50,7 @@ import com.ngalite.reader.data.NgaClient
 import com.ngalite.reader.data.NgaHttp
 import com.ngalite.reader.data.SessionStore
 import com.ngalite.reader.ui.components.openBrowser
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -80,6 +81,7 @@ fun LoginScreen(
     var finishing by remember { mutableStateOf(false) }
     var html by remember { mutableStateOf<String?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
+    var retryKey by remember { mutableIntStateOf(0) }
 
     BackHandler { onClose() }
 
@@ -92,7 +94,7 @@ fun LoginScreen(
                 domStorageEnabled = true
                 databaseEnabled = true
                 loadsImagesAutomatically = true
-                mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                 userAgentString = MOBILE_UA
                 builtInZoomControls = false
                 displayZoomControls = false
@@ -116,10 +118,10 @@ fun LoginScreen(
                     request: WebResourceRequest?,
                 ): Boolean {
                     val uri = request?.url ?: return false
-                    val host = uri.host ?: return false
-                    val internal = host.endsWith("nga.cn") ||
-                        host.endsWith("ngabbs.com") ||
-                        host.endsWith("178.com")
+                    val host = (uri.host ?: return false).lowercase()
+                    val internal = host == "nga.cn" || host.endsWith(".nga.cn") ||
+                        host == "ngabbs.com" || host.endsWith(".ngabbs.com") ||
+                        host == "178.com" || host.endsWith(".178.com")
                     if (!internal) {
                         openBrowser(context, uri.toString())
                         return true
@@ -153,18 +155,22 @@ fun LoginScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        val result = withContext(Dispatchers.IO) {
-            runCatching {
+    LaunchedEffect(retryKey) {
+        loadError = null
+        html = null
+        try {
+            html = withContext(Dispatchers.IO) {
                 val bytes = NgaHttp({ session.cookie }).get("nuke/account_copy.html?login")
                 val raw = String(bytes, charset("GB18030"))
-                val patched = raw
+                raw
                     .replace("charset=GBK", "charset=UTF-8", ignoreCase = true)
                     .replaceFirst("<head>", "<head>" + APP_BRIDGE_SCRIPT)
-                patched
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            loadError = e.message ?: "登录页加载失败"
         }
-        result.onSuccess { html = it }.onFailure { loadError = it.message ?: "登录页加载失败" }
     }
 
     LaunchedEffect(html) {
@@ -191,8 +197,12 @@ fun LoginScreen(
             val cid = SessionStore.cookieValue(cookie, "ngaPassportCid")
             if (uid != null && uid > 0 && !cid.isNullOrBlank()) {
                 finishing = true
-                val name = withContext(Dispatchers.IO) {
-                    runCatching { client.fetchSelfName(uid) }.getOrNull()
+                val name = try {
+                    withContext(Dispatchers.IO) { client.fetchSelfName(uid) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
                 } ?: "UID:$uid"
                 onLoggedIn(cookie, uid, name)
                 break
@@ -253,7 +263,7 @@ fun LoginScreen(
                             style = MaterialTheme.typography.bodySmall,
                         )
                         Spacer(Modifier.height(8.dp))
-                        TextButton(onClick = { loadError = null; html = null }) {
+                        TextButton(onClick = { retryKey++ }) {
                             Text("重试")
                         }
                     }
@@ -261,7 +271,7 @@ fun LoginScreen(
             }
             val error = pageError
             if (error != null) {
-                Box(
+                Column(
                     Modifier
                         .fillMaxWidth()
                         .align(Alignment.BottomCenter)
@@ -272,6 +282,12 @@ fun LoginScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
+                    TextButton(
+                        onClick = {
+                            pageError = null
+                            webView.reload()
+                        },
+                    ) { Text("重试") }
                 }
             }
             if (finishing) {

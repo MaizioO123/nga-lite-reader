@@ -57,8 +57,10 @@ import com.ngalite.reader.ui.components.ErrorState
 import com.ngalite.reader.ui.components.LoadingBox
 import com.ngalite.reader.ui.components.PageBar
 import com.ngalite.reader.ui.components.ThreadRow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicInteger
 
 private sealed interface SearchState {
     data object Idle : SearchState
@@ -87,6 +89,7 @@ fun SearchScreen(
     var showJump by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val requestCounter = remember { AtomicInteger(0) }
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
 
@@ -117,8 +120,9 @@ fun SearchScreen(
             state = SearchState.Idle
             return@LaunchedEffect
         }
+        val requestId = requestCounter.incrementAndGet()
         state = SearchState.Loading
-        state = try {
+        val nextState = try {
             SearchState.Success(
                 client.searchThreads(
                     query = submittedQuery,
@@ -126,10 +130,15 @@ fun SearchScreen(
                     page = page,
                 )
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: NgaException) {
             SearchState.Error(e.message ?: "搜索失败", e.loginRequired)
         } catch (e: Exception) {
             SearchState.Error(e.message ?: "网络连接失败", false)
+        }
+        if (requestId == requestCounter.get()) {
+            state = nextState
         }
     }
 

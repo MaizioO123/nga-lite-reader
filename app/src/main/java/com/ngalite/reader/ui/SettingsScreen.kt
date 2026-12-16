@@ -42,11 +42,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +64,9 @@ import com.ngalite.reader.data.NgaClient
 import com.ngalite.reader.data.SessionStore
 import java.io.File
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,12 +82,21 @@ fun SettingsScreen(
     onSessionChanged: () -> Unit,
 ) {
     val context = LocalContext.current
-    var cacheBytes by remember { mutableLongStateOf(ImageLoader.diskSize(context)) }
-    var forumCacheBytes by remember { mutableLongStateOf(client.forumCacheSize()) }
+    val scope = rememberCoroutineScope()
+    var cacheBytes by remember { mutableLongStateOf(0L) }
+    var forumCacheBytes by remember { mutableLongStateOf(0L) }
     var limitMb by remember { mutableIntStateOf(session.imageCacheLimitMb) }
     var notice by remember { mutableStateOf<String?>(null) }
     var showCookieDialog by remember { mutableStateOf(false) }
     var showLimitDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        val sizes = withContext(Dispatchers.IO) {
+            ImageLoader.diskSize(context) to client.forumCacheSize()
+        }
+        cacheBytes = sizes.first
+        forumCacheBytes = sizes.second
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -150,9 +164,14 @@ fun SettingsScreen(
                         subtitle = formatBytes(cacheBytes),
                         action = "清除",
                     ) {
-                        ImageLoader.clear(context)
-                        cacheBytes = ImageLoader.diskSize(context)
-                        notice = "图片缓存已清除"
+                        scope.launch {
+                            val size = withContext(Dispatchers.IO) {
+                                ImageLoader.clear(context)
+                                ImageLoader.diskSize(context)
+                            }
+                            cacheBytes = size
+                            notice = "图片缓存已清除"
+                        }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                     SettingRow(
@@ -260,10 +279,15 @@ fun SettingsScreen(
                             ?: limitMb
                         limitMb = next
                         session.imageCacheLimitMb = next
-                        ImageLoader.trimToLimit(context, next * 1024L * 1024L)
-                        cacheBytes = ImageLoader.diskSize(context)
-                        notice = "图片缓存上限已改为 $next MB"
                         showLimitDialog = false
+                        scope.launch {
+                            val size = withContext(Dispatchers.IO) {
+                                ImageLoader.trimToLimit(context, next * 1024L * 1024L)
+                                ImageLoader.diskSize(context)
+                            }
+                            cacheBytes = size
+                            notice = "图片缓存上限已改为 $next MB"
+                        }
                     },
                 ) { Text("保存") }
             },

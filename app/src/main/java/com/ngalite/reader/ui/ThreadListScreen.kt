@@ -57,7 +57,9 @@ import com.ngalite.reader.ui.components.ErrorState
 import com.ngalite.reader.ui.components.LoadingBox
 import com.ngalite.reader.ui.components.PageBar
 import com.ngalite.reader.ui.components.ThreadRow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicInteger
 
 private sealed interface ThreadListState {
     data object Loading : ThreadListState
@@ -84,6 +86,7 @@ fun ThreadListScreen(
     var showJump by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val requestCounter = remember { AtomicInteger(0) }
 
     fun changePage(target: Int) {
         if (target == page) return
@@ -92,13 +95,19 @@ fun ThreadListScreen(
     }
 
     LaunchedEffect(fid, page, reload, loginEpoch) {
+        val requestId = requestCounter.incrementAndGet()
         state = ThreadListState.Loading
-        state = try {
+        val nextState = try {
             ThreadListState.Success(client.threadList(fid, page))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: NgaException) {
             ThreadListState.Error(e.message ?: "加载失败", e.loginRequired)
         } catch (e: Exception) {
             ThreadListState.Error(e.message ?: "网络连接失败", false)
+        }
+        if (requestId == requestCounter.get()) {
+            state = nextState
         }
     }
 

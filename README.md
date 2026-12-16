@@ -8,7 +8,7 @@
 
 - 下载：[GitHub Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest)
 - 包名：`com.ngalite.reader`
-- 版本：`1.3.0`（versionCode 12）
+- 版本：`1.3.1`（versionCode 13）
 - 最低系统：Android 8.0（minSdk 26），targetSdk 36
 
 ![首页](docs/screenshot-home.png)
@@ -25,7 +25,7 @@
 - 分享：帖子页顶栏一键复制当前帖子链接，自动带当前页码；复制后可粘贴到聊天/浏览器
 - 大帖兜底：个别帖子 NGA 返回的 JSON 会被截断，自动改用 HTML 页面解析，并从截断响应里恢复作者名
 - 排版：每层楼改成独立圆角卡片，增加楼间距、正文行高和段间距；引用/表格/折叠内容也加了内边距
-- 图片：正文用中图/缩略图省流量；全屏查看优先加载原图，原图失败回退中图；同一 URL 的并发加载会合并，正文和引用不会重复下载；图片缓存默认上限 200 MB，可在设置 50–2000 MB 调整，超限自动删除最旧缓存；双指缩放、双击放大、同帖多图左右切换
+- 图片：正文用中图/缩略图省流量；全屏查看优先加载原图，原图失败回退中图；同一 URL 的并发加载会合并，正文和引用不会重复下载；图片缓存默认上限 200 MB，可在设置 50–2000 MB 调整，超限按最近访问时间淘汰最久的缓存；双指缩放、双击放大、同帖多图左右切换
 - GIF：正文和全屏查看器都会播放动画（`android.graphics.Movie`，兼容 Android 8+）
 - 直链视频：`.mp4 / .webm / .m4v / .mov` 用 `TextureView + MediaPlayer` 内嵌播放，带播放/暂停/进度条
 - 保存：图片/GIF 优先保存原图，原图失败回退中图，保存到 `Pictures/NGA 轻读`；视频保存到 `Movies/NGA 轻读`（Android 10+ 走 MediaStore，Android 8/9 申请存储权限）
@@ -49,6 +49,7 @@
 
 - Cookie 使用 Android Keystore 中的 AES-GCM key 加密，存在 App 私有 `SharedPreferences` 的 `cookie_enc`，不保存明文
 - 退出登录会同时清掉 App Cookie 和 WebView Cookie 罐（`CookieManager.removeAllCookies` + `flush`）
+- 保存/播放媒体时，只对 `nga.cn` / `ngabbs.com` / `178.com` 域名附带 Cookie，避免泄露给外部图床或视频站
 - 旧版本的明文 `cookie` 会在首次读取时自动加密迁移并删除
 - `allowBackup=false`，避免账号 Cookie 进入系统云备份；key 不参与备份，换机恢复或 key 失效时按未登录处理
 - 登录页单独做了处理：抓取 `nuke/account_copy.html` 并注入一个最小 `window.__API` 桥，再 `loadDataWithBaseURL` 加载；否则 NGA 的登录壳在 WebView 里会白屏
@@ -107,7 +108,7 @@ fff9014fa93c1f7a66e2cf3b301eb0fd48af794595312a6a2d5ef46612d2cd82
 
 ## APK 架构说明
 
-`NgaLite-1.3.0.apk` 是**通用包**，同时包含 ARM 和 x86 架构，不需要按设备另选安装包：
+`NgaLite-1.3.1.apk` 是**通用包**，同时包含 ARM 和 x86 架构，不需要按设备另选安装包：
 
 - `arm64-v8a`：大多数现代 Android 手机/平板
 - `armeabi-v7a`：较老的 32 位 ARM 设备
@@ -123,10 +124,10 @@ native-code: 'arm64-v8a' 'armeabi-v7a' 'x86' 'x86_64'
 
 ## 安装
 
-从 [Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest) 下载 `NgaLite-1.3.0.apk`，或：
+从 [Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest) 下载 `NgaLite-1.3.1.apk`，或：
 
 ```powershell
-adb install -r NgaLite-1.3.0.apk
+adb install -r NgaLite-1.3.1.apk
 ```
 
 也可以把 APK 发到手机直接安装（需要允许「安装未知来源应用」）。
@@ -134,7 +135,7 @@ adb install -r NgaLite-1.3.0.apk
 当前发布包校验：
 
 ```
-SHA-256  80D9EC2FABAA959CA30815B4F49588AAE922C94565EC75E81604E89C4F2619F6
+SHA-256  C2D3ACF8E1452B1AB2EE545A2D922B1873C2A8A1057000448B6A9F9F08D19D29
 ```
 
 ## 已知边界
@@ -148,7 +149,7 @@ SHA-256  80D9EC2FABAA959CA30815B4F49588AAE922C94565EC75E81604E89C4F2619F6
 
 ## 测试记录
 
-- 单元测试 39 个：BBCode 解析、NGA JSON 解析、HTML 兜底解析、媒体类型判断、Cookie 解析、帖子链接拼装、浏览历史策略
+- 单元测试 43 个：BBCode 解析、NGA JSON 解析、HTML 兜底解析、媒体类型判断、Cookie 解析、帖子链接拼装、浏览历史策略、缓存淘汰策略
 - 模拟器实测：首页、版块列表、帖子详情、搜索、图片/GIF、原图查看、视频播放、图片/GIF 保存、视频保存、复制当前帖子链接、杀进程后 Cookie 持久化
 - release APK 已用 `apksigner` 验签；并扫描确认不包含测试用的 Cookie/uid/昵称
 

@@ -15,8 +15,8 @@ android {
         applicationId = "com.ngalite.reader"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.3.0"
+        versionCode = 13
+        versionName = "1.3.1"
     }
 
     val keystoreFile = rootProject.file("keystore/ngalite.jks")

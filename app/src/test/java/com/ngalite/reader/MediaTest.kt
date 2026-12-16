@@ -54,6 +54,14 @@ class MediaTest {
     }
 
     @Test
+    fun `media urls on nga hosts are cookie scoped`() {
+        assertTrue(MediaType.isNgaUrl("https://img.nga.cn/a.jpg"))
+        assertTrue(MediaType.isNgaUrl("https://bbs.ngabbs.com/read.php?tid=1"))
+        assertFalse(MediaType.isNgaUrl("https://evilnga.cn/a.jpg"))
+        assertFalse(MediaType.isNgaUrl("https://example.com/a.jpg"))
+    }
+
+    @Test
     fun `direct video flash becomes video block`() {
         val blocks = Bbcode.parse("[flash]https://v.nga.cn/a.mp4[/flash]")
         val video = blocks.filterIsInstance<Block.Video>().first()

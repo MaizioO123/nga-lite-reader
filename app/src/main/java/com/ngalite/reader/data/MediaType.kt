@@ -24,6 +24,17 @@ object MediaType {
     fun pathOf(url: String): String =
         url.substringBefore('?').substringBefore('#').lowercase()
 
+    /** 只对 NGA 自己的域名附 Cookie，避免把登录态发给外部图床/视频站。 */
+    fun isNgaUrl(url: String): Boolean {
+        val host = runCatching { java.net.URI(url).host }
+            .getOrNull()
+            ?.lowercase()
+            ?: return false
+        return host == "nga.cn" || host.endsWith(".nga.cn") ||
+            host == "ngabbs.com" || host.endsWith(".ngabbs.com") ||
+            host == "178.com" || host.endsWith(".178.com")
+    }
+
     /**
      * NGA 附件常用 .medium.jpg / .thumb.jpg 这种派生图；
      * 全屏和保存时去掉后缀取原图。没有派生后缀时返回 null。
