@@ -34,6 +34,9 @@ object ImageLoader {
     private val http = NgaHttp({ "" })
     private val requestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val inFlight = ConcurrentHashMap<String, Deferred<LoadedImage?>>()
+    private val trimLock = Any()
+    @Volatile
+    private var lastTrimAt = 0L
 
     fun cacheDir(context: Context): File = File(context.cacheDir, "images").apply { mkdirs() }
 
@@ -125,7 +128,11 @@ object ImageLoader {
                 tmp.delete()
             }
         }.onFailure { tmp.delete() }
-        return if (file.exists() && file.length() > 0L) file else null
+        if (file.exists() && file.length() > 0L) {
+            maybeTrim(context)
+            return file
+        }
+        return null
     }
 
     private fun decode(file: File, reqWidth: Int): LoadedImage? {
@@ -161,9 +168,36 @@ object ImageLoader {
         return dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
     }
 
+    /** 超过上限时从最旧的图片开始删，返回删除后的磁盘占用。 */
+    fun trimToLimit(context: Context, maxBytes: Long): Long {
+        if (maxBytes <= 0L) return diskSize(context)
+        val dir = File(context.cacheDir, "images")
+        val files = dir.listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") } ?: return 0L
+        var total = files.sumOf { it.length() }
+        if (total <= maxBytes) return total
+        files.sortedBy { it.lastModified() }.forEach { file ->
+            if (total <= maxBytes) return@forEach
+            val size = file.length()
+            if (file.delete()) total -= size
+        }
+        return total
+    }
+
+    private fun maybeTrim(context: Context) {
+        val now = System.currentTimeMillis()
+        if (now - lastTrimAt < 60_000L) return
+        synchronized(trimLock) {
+            if (now - lastTrimAt < 60_000L) return
+            lastTrimAt = now
+            val limitMb = SessionStore(context).imageCacheLimitMb
+            trimToLimit(context, limitMb * 1024L * 1024L)
+        }
+    }
+
     fun clear(context: Context) {
         memory.evictAll()
         File(context.cacheDir, "images").deleteRecursively()
+        lastTrimAt = 0L
     }
 
     private fun sha1(value: String): String {

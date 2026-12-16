@@ -19,11 +19,14 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import com.ngalite.reader.bbcode.SmileyRepository
 import com.ngalite.reader.data.HistoryEntry
 import com.ngalite.reader.data.HistoryStore
+import com.ngalite.reader.data.ImageLoader
 import com.ngalite.reader.data.NgaClient
 import com.ngalite.reader.data.SessionStore
 import com.ngalite.reader.ui.components.SystemBars
 import com.ngalite.reader.ui.components.openBrowser
 import com.ngalite.reader.ui.theme.NgaLiteTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 sealed interface Screen {
     data object Home : Screen
@@ -92,6 +95,15 @@ fun NgaLiteApp(
         if (!deepLinkHandled && startThreadId != null && startThreadId > 0) {
             deepLinkHandled = true
             nav.push(Screen.Thread(startThreadId))
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            ImageLoader.trimToLimit(
+                context,
+                session.imageCacheLimitMb * 1024L * 1024L,
+            )
         }
     }
 

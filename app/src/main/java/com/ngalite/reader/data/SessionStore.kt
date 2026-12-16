@@ -2,6 +2,9 @@ package com.ngalite.reader.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Handler
+import android.os.Looper
+import android.webkit.CookieManager
 
 /**
  * 只保存浏览所需的会话信息：
@@ -63,6 +66,18 @@ class SessionStore(context: Context) {
             prefs.edit().putFloat(KEY_FONT_SCALE, value).apply()
         }
 
+    var imageCacheLimitMb: Int
+        get() = prefs.getInt(KEY_IMAGE_CACHE_LIMIT_MB, DEFAULT_IMAGE_CACHE_LIMIT_MB)
+            .coerceIn(MIN_IMAGE_CACHE_LIMIT_MB, MAX_IMAGE_CACHE_LIMIT_MB)
+        set(value) {
+            prefs.edit()
+                .putInt(
+                    KEY_IMAGE_CACHE_LIMIT_MB,
+                    value.coerceIn(MIN_IMAGE_CACHE_LIMIT_MB, MAX_IMAGE_CACHE_LIMIT_MB),
+                )
+                .apply()
+        }
+
     val isLoggedIn: Boolean
         get() = uid > 0 && cookieValue(cookie, "ngaPassportUid")?.toLongOrNull() == uid
 
@@ -81,6 +96,25 @@ class SessionStore(context: Context) {
             .remove(KEY_UID)
             .remove(KEY_NAME)
             .apply()
+        clearWebViewCookies()
+    }
+
+    /**
+     * App 自己的 Cookie 清掉之外，WebView 的 Cookie 罐也要清；
+     * 否则退出登录后 app_webview 里还可能留着 NGA 登录 Cookie。
+     */
+    private fun clearWebViewCookies() {
+        val clear = Runnable {
+            runCatching {
+                val manager = CookieManager.getInstance()
+                manager.removeAllCookies { manager.flush() }
+            }
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            clear.run()
+        } else {
+            Handler(Looper.getMainLooper()).post(clear)
+        }
     }
 
     fun markExpired() {
@@ -111,6 +145,11 @@ class SessionStore(context: Context) {
         private const val KEY_NAME = "user_name"
         private const val KEY_THEME = "theme"
         private const val KEY_FONT_SCALE = "font_scale"
+        private const val KEY_IMAGE_CACHE_LIMIT_MB = "image_cache_limit_mb"
+
+        const val DEFAULT_IMAGE_CACHE_LIMIT_MB = 200
+        const val MIN_IMAGE_CACHE_LIMIT_MB = 50
+        const val MAX_IMAGE_CACHE_LIMIT_MB = 2000
 
         fun cookieValue(cookie: String, name: String): String? {
             if (cookie.isBlank()) return null

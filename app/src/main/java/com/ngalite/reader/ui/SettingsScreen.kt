@@ -40,8 +40,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ngalite.reader.BuildConfig
@@ -76,8 +79,10 @@ fun SettingsScreen(
     val context = LocalContext.current
     var cacheBytes by remember { mutableLongStateOf(ImageLoader.diskSize(context)) }
     var forumCacheBytes by remember { mutableLongStateOf(client.forumCacheSize()) }
+    var limitMb by remember { mutableIntStateOf(session.imageCacheLimitMb) }
     var notice by remember { mutableStateOf<String?>(null) }
     var showCookieDialog by remember { mutableStateOf(false) }
+    var showLimitDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -151,6 +156,12 @@ fun SettingsScreen(
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                     SettingRow(
+                        title = "图片缓存上限",
+                        subtitle = "$limitMb MB · 超出自动删除最旧缓存",
+                        action = "修改",
+                    ) { showLimitDialog = true }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    SettingRow(
                         title = "版块目录缓存",
                         subtitle = formatBytes(forumCacheBytes),
                         action = "清除",
@@ -210,6 +221,54 @@ fun SettingsScreen(
             onSaved = {
                 showCookieDialog = false
                 onSessionChanged()
+            },
+        )
+    }
+
+    if (showLimitDialog) {
+        var input by remember { mutableStateOf(limitMb.toString()) }
+        AlertDialog(
+            onDismissRequest = { showLimitDialog = false },
+            title = { Text("图片缓存上限") },
+            text = {
+                Column {
+                    Text(
+                        "范围 50–2000 MB；超过后自动删除最旧的图片缓存。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = input,
+                        onValueChange = { value ->
+                            input = value.filter { it.isDigit() }.take(4)
+                        },
+                        singleLine = true,
+                        label = { Text("MB") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val next = input.toIntOrNull()
+                            ?.coerceIn(
+                                SessionStore.MIN_IMAGE_CACHE_LIMIT_MB,
+                                SessionStore.MAX_IMAGE_CACHE_LIMIT_MB,
+                            )
+                            ?: limitMb
+                        limitMb = next
+                        session.imageCacheLimitMb = next
+                        ImageLoader.trimToLimit(context, next * 1024L * 1024L)
+                        cacheBytes = ImageLoader.diskSize(context)
+                        notice = "图片缓存上限已改为 $next MB"
+                        showLimitDialog = false
+                    },
+                ) { Text("保存") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLimitDialog = false }) { Text("取消") }
             },
         )
     }
