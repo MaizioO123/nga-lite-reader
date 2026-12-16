@@ -181,22 +181,15 @@ private fun HomeHeader(
                     .background(MaterialTheme.colorScheme.primary),
             )
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "NGA浏览器",
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "艾泽拉斯国家地理 · 非官方阅读器",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
+            Text(
+                "NGA浏览器",
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+                modifier = Modifier.weight(1f),
+            )
             IconButton(onClick = onOpenHistory) {
                 Icon(
                     painterResource(R.drawable.ic_history),
@@ -219,6 +212,13 @@ private fun HomeHeader(
                 )
             }
         }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "艾泽拉斯国家地理",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(start = 16.dp),
+        )
         Spacer(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HeaderPill(if (session.isLoggedIn) "已登录" else "游客浏览")

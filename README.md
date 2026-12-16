@@ -8,7 +8,7 @@
 
 - 下载：[GitHub Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest)
 - 包名：`com.ngalite.reader`
-- 版本：`1.2.1`（versionCode 9）
+- 版本：`1.2.2`（versionCode 10）
 - 最低系统：Android 8.0（minSdk 26），targetSdk 36
 
 ![首页](docs/screenshot-home.png)
@@ -105,7 +105,7 @@ fff9014fa93c1f7a66e2cf3b301eb0fd48af794595312a6a2d5ef46612d2cd82
 
 ## APK 架构说明
 
-`NgaLite-1.2.1.apk` 是**通用包**，同时包含 ARM 和 x86 架构，不需要按设备另选安装包：
+`NgaLite-1.2.2.apk` 是**通用包**，同时包含 ARM 和 x86 架构，不需要按设备另选安装包：
 
 - `arm64-v8a`：大多数现代 Android 手机/平板
 - `armeabi-v7a`：较老的 32 位 ARM 设备
@@ -121,10 +121,10 @@ native-code: 'arm64-v8a' 'armeabi-v7a' 'x86' 'x86_64'
 
 ## 安装
 
-从 [Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest) 下载 `NgaLite-1.2.1.apk`，或：
+从 [Releases](https://github.com/MaizioO123/nga-lite-reader/releases/latest) 下载 `NgaLite-1.2.2.apk`，或：
 
 ```powershell
-adb install -r NgaLite-1.2.1.apk
+adb install -r NgaLite-1.2.2.apk
 ```
 
 也可以把 APK 发到手机直接安装（需要允许「安装未知来源应用」）。
@@ -132,7 +132,7 @@ adb install -r NgaLite-1.2.1.apk
 当前发布包校验：
 
 ```
-SHA-256  0F4C517FC16A696F2422E58E818CD7CD81171518842D44D46C2B456BCCC1BBAF
+SHA-256  BA84E327B5CE63971A21C8B4DC8F261433BD776A198D0D37F817FD21D44294DE
 ```
 
 ## 已知边界
